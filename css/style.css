@@ -1,5 +1,10 @@
+/* =============================
+   Free IPTV — styles
+   ============================= */
+
 :root{
     --sidebar-width:340px;
+    --bs-body-font-family:'Inter', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 html,
@@ -8,219 +13,419 @@ body{
 }
 
 body{
+    display:flex;
+    flex-direction:column;
     overflow:hidden;
 }
 
-/* Navbar */
+/* ---------- Navbar ---------- */
 
 .navbar{
-    backdrop-filter:blur(10px);
+    flex-shrink:0;
+    background:var(--bs-body-bg);
+    border-bottom:1px solid var(--bs-border-color);
+    box-shadow:0 1px 0 rgba(255,255,255,.02), 0 4px 14px rgba(0,0,0,.15);
 }
 
-/* Sidebar */
+.navbar-brand{
+    letter-spacing:-.01em;
+}
+
+.navbar-controls{
+    flex-wrap:wrap;
+}
+
+.playlist-select{
+    width:auto;
+    min-width:150px;
+}
+
+#search{
+    width:230px;
+}
+
+/* ---------- App shell ---------- */
+
+.app-body{
+    flex:1 1 auto;
+    min-height:0;
+    display:flex;
+}
 
 .sidebar{
-
-    height:calc(100vh - 57px);
-
+    width:var(--sidebar-width);
+    flex:0 0 var(--sidebar-width);
+    min-width:0;
     overflow-y:auto;
-
     padding:0;
-
+    border-right:1px solid var(--bs-border-color);
 }
 
-/* Player */
+.main{
+    flex:1 1 auto;
+    min-width:0;
+    min-height:0;
+    display:flex;
+    flex-direction:column;
+    overflow-y:auto;
+}
+
+/* ---------- Player ---------- */
+
+.player-area{
+    flex:1 1 auto;
+    min-height:0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:.75rem;
+    padding:1.5rem;
+}
+
+.player-area .plyr,
+#player{
+    width:100%;
+    max-width:1200px;
+}
 
 #player{
-
-    width:100%;
-
     aspect-ratio:16/9;
-
     background:#000;
-
-    border-radius:12px;
-
 }
 
-/* Channel */
+.player-area .plyr{
+    border-radius:14px;
+    overflow:hidden;
+    box-shadow:0 12px 40px rgba(0,0,0,.4);
+}
+
+.player-area .plyr:fullscreen{
+    border-radius:0;
+    overflow:visible;
+}
+
+.player-meta{
+    text-align:center;
+    margin-top:.5rem;
+}
+
+.player-meta h4{
+    font-weight:600;
+    letter-spacing:-.01em;
+    margin-bottom:.35rem;
+}
+
+#status{
+    font-size:.72rem;
+    letter-spacing:.03em;
+}
+
+@keyframes badgePulse{
+    0%,100%{ opacity:1; }
+    50%{ opacity:.55; }
+}
+
+#status.text-bg-warning{
+    animation:badgePulse 1.2s ease-in-out infinite;
+}
+
+/* ---------- Channel list ---------- */
+
+#channels{
+    padding:6px 0 24px;
+}
 
 .channel{
-
     display:flex;
-
     align-items:center;
-
     gap:12px;
-
-    padding:10px 15px;
-
+    padding:8px 14px;
     cursor:pointer;
-
-    border-bottom:1px solid rgba(255,255,255,.05);
-
-    transition:.2s;
-
+    border-bottom:1px solid var(--bs-border-color-translucent);
+    position:relative;
+    transition:background-color .12s ease;
 }
 
 .channel:hover{
-
-    background:rgba(13,110,253,.15);
-
+    background:var(--bs-tertiary-bg);
 }
 
 .channel.active{
+    background:rgba(13,110,253,.16);
+}
 
-    background:rgba(13,110,253,.3);
-
+.channel.active::before{
+    content:"";
+    position:absolute;
+    left:0;
+    top:0;
+    bottom:0;
+    width:3px;
+    border-radius:0 3px 3px 0;
+    background:var(--bs-primary);
 }
 
 .channel img{
-
     width:42px;
-
     height:42px;
-
     border-radius:8px;
-
     object-fit:contain;
-
     background:#fff;
-
     flex-shrink:0;
-
 }
 
 .channel-info{
-
     flex:1;
-
+    min-width:0;
     overflow:hidden;
-
 }
 
 .channel-name{
-
     white-space:nowrap;
-
     overflow:hidden;
-
     text-overflow:ellipsis;
-
     font-weight:600;
-
+    font-size:.92rem;
 }
 
 .channel-group{
-
-    font-size:12px;
-
-    opacity:.6;
-
+    font-size:.78rem;
+    opacity:.55;
 }
 
+/* ---------- Favorite ---------- */
+
 .favorite{
-
-    font-size:20px;
-
+    font-size:1rem;
+    line-height:1;
     cursor:pointer;
-
     user-select:none;
-
+    color:var(--bs-secondary-color);
+    opacity:.55;
+    transition:transform .12s ease, opacity .12s ease, color .12s ease;
 }
 
 .favorite:hover{
-
-    transform:scale(1.2);
-
+    transform:scale(1.18);
+    opacity:1;
+    color:var(--bs-warning);
 }
 
-/* Group */
+.favorite.on{
+    color:var(--bs-warning);
+    opacity:1;
+    text-shadow:0 0 8px rgba(255,193,7,.35);
+}
+
+/* ---------- Groups ---------- */
 
 .group{
-
-    margin-bottom:8px;
-
+    margin-bottom:6px;
 }
 
 .group-header{
-
-    padding:12px 15px;
-
-    font-weight:bold;
-
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:8px 14px;
+    font-size:.72rem;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:.07em;
+    color:var(--bs-secondary-color);
     cursor:pointer;
-
+    user-select:none;
     position:sticky;
-
     top:0;
-
-    background:var(--bs-body-bg);
-
-    border-bottom:1px solid var(--bs-border-color);
-
     z-index:5;
-
+    background:var(--bs-body-bg);
+    border-bottom:1px solid var(--bs-border-color);
 }
 
-.group-body{
+.group-header:hover{
+    color:var(--bs-body-color);
+}
 
-    display:block;
+.group-title{
+    flex:1;
+    min-width:0;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+}
 
+.group-count{
+    flex-shrink:0;
+    font-size:.62rem;
+    font-weight:700;
+    line-height:1;
+    padding:.35em .6em;
+    border-radius:999px;
+    background:var(--bs-secondary-bg);
+    color:var(--bs-secondary-color);
+}
+
+.group-chevron{
+    flex-shrink:0;
+    font-size:.75rem;
+    color:var(--bs-secondary-color);
+    transition:transform .2s ease;
+}
+
+.group-header.collapsed .group-chevron{
+    transform:rotate(-90deg);
 }
 
 .group-body.hidden{
-
     display:none;
-
 }
 
-/* Loading */
+/* ---------- Skeleton ---------- */
 
-.loading{
+.skeleton-list{
+    padding:4px 0;
+}
 
+.skeleton{
+    background:linear-gradient(90deg, var(--bs-tertiary-bg) 25%, rgba(255,255,255,.07) 50%, var(--bs-tertiary-bg) 75%);
+    background-size:200% 100%;
+    animation:shimmer 1.3s linear infinite;
+    border-radius:6px;
+}
+
+@keyframes shimmer{
+    from{ background-position:200% 0; }
+    to{ background-position:-200% 0; }
+}
+
+.skeleton-group{
+    height:32px;
+    margin:6px 14px 10px;
+}
+
+.skeleton-row{
     display:flex;
-
-    justify-content:center;
-
     align-items:center;
-
-    height:250px;
-
+    gap:12px;
+    padding:8px 14px;
 }
 
-/* Scrollbar */
+.skeleton-avatar{
+    width:42px;
+    height:42px;
+    border-radius:8px;
+    flex-shrink:0;
+}
+
+.skeleton-line{
+    height:14px;
+    flex:1;
+}
+
+.skeleton-line.short{
+    max-width:60%;
+}
+
+/* ---------- Empty / error ---------- */
+
+.empty-state,
+.error-state{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:.5rem;
+    padding:3rem 1.5rem;
+    text-align:center;
+    color:var(--bs-secondary-color);
+}
+
+.empty-state .icon,
+.error-state .icon{
+    font-size:2.5rem;
+    line-height:1;
+    margin-bottom:.25rem;
+}
+
+.empty-state .title,
+.error-state .title{
+    font-weight:600;
+    color:var(--bs-body-color);
+}
+
+/* ---------- Scrollbar ---------- */
 
 .sidebar::-webkit-scrollbar{
-
     width:8px;
-
 }
 
 .sidebar::-webkit-scrollbar-thumb{
-
-    background:#666;
-
+    background:#555;
     border-radius:20px;
+}
+
+.sidebar::-webkit-scrollbar-thumb:hover{
+    background:#777;
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce){
+
+    .skeleton{
+        animation:none;
+    }
+
+    .group-chevron,
+    .favorite,
+    .channel{
+        transition:none;
+    }
+
+    #status.text-bg-warning{
+        animation:none;
+    }
 
 }
 
-/* Mobile */
+/* ---------- Mobile ---------- */
 
-@media(max-width:992px){
+@media (max-width:991.98px){
 
     body{
-
         overflow:auto;
+    }
 
+    .app-body{
+        flex-direction:column;
     }
 
     .sidebar{
+        width:100%;
+        flex:0 0 auto;
+        max-height:40vh;
+        border-right:0;
+        border-bottom:1px solid var(--bs-border-color);
+    }
 
-        height:auto;
+    .main{
+        overflow:visible;
+    }
 
-        max-height:350px;
+    .navbar-controls{
+        width:100%;
+        margin-top:.5rem;
+    }
 
+    .playlist-select,
+    #search{
+        width:100%;
+        min-width:0;
+    }
+
+    #channelCount{
+        margin-left:auto;
     }
 
 }

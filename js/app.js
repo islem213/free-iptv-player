@@ -10,6 +10,7 @@ const channelContainer = document.getElementById("channels");
 const searchInput = document.getElementById("search");
 const channelName = document.getElementById("channelName");
 const statusBadge = document.getElementById("status");
+const channelCount = document.getElementById("channelCount");
 
 const playlistType = document.getElementById("playlistType");
 const playlistSelect = document.getElementById("playlistSelect");
@@ -24,8 +25,49 @@ let hls;
 
 let channels = [];
 
-let favorites =
-JSON.parse(localStorage.getItem("favorites") || "[]");
+let currentChannel = null;
+
+let favorites = loadFavorites();
+
+const collapsedGroups = new Set();
+
+function loadFavorites(){
+
+    try{
+
+        const stored =
+        JSON.parse(
+            localStorage.getItem("favorites") || "[]"
+        );
+
+        return Array.isArray(stored) ? stored : [];
+
+    }catch(e){
+
+        console.error("Could not read favorites:", e);
+
+        return [];
+
+    }
+
+}
+
+function saveFavorites(){
+
+    try{
+
+        localStorage.setItem(
+            "favorites",
+            JSON.stringify(favorites)
+        );
+
+    }catch(e){
+
+        console.error("Could not save favorites:", e);
+
+    }
+
+}
 
 // ---------- Playlists ----------
 
@@ -136,7 +178,7 @@ function parseM3U(text){
             item={
 
                 name:
-                line.split(",").pop(),
+                line.slice(line.indexOf(",") + 1).trim(),
 
                 logo:
                 line.match(/tvg-logo="([^"]*)"/)?.[1] || "",
@@ -166,21 +208,77 @@ function parseM3U(text){
 
 // ---------- Load Playlist ----------
 
+let playlistRequestId = 0;
+
 async function loadPlaylist(){
+
+    const requestId = ++playlistRequestId;
 
     try{
 
         setStatus("Loading...","warning");
 
+        channelCount.classList.add("d-none");
+
         channelContainer.innerHTML=
         `
-        <div class="text-center p-4">
+        <div class="skeleton-list" aria-hidden="true">
 
-            <div class="spinner-border"></div>
+            <div class="skeleton skeleton-group"></div>
 
-            <div class="mt-3">
+            <div class="skeleton-row">
 
-                Loading playlist...
+                <div class="skeleton skeleton-avatar"></div>
+
+                <div class="skeleton skeleton-line"></div>
+
+            </div>
+
+            <div class="skeleton-row">
+
+                <div class="skeleton skeleton-avatar"></div>
+
+                <div class="skeleton skeleton-line short"></div>
+
+            </div>
+
+            <div class="skeleton-row">
+
+                <div class="skeleton skeleton-avatar"></div>
+
+                <div class="skeleton skeleton-line"></div>
+
+            </div>
+
+            <div class="skeleton-row">
+
+                <div class="skeleton skeleton-avatar"></div>
+
+                <div class="skeleton skeleton-line short"></div>
+
+            </div>
+
+            <div class="skeleton-row">
+
+                <div class="skeleton skeleton-avatar"></div>
+
+                <div class="skeleton skeleton-line"></div>
+
+            </div>
+
+            <div class="skeleton-row">
+
+                <div class="skeleton skeleton-avatar"></div>
+
+                <div class="skeleton skeleton-line"></div>
+
+            </div>
+
+            <div class="skeleton-row">
+
+                <div class="skeleton skeleton-avatar"></div>
+
+                <div class="skeleton skeleton-line short"></div>
 
             </div>
 
@@ -190,8 +288,20 @@ async function loadPlaylist(){
         const response=
         await fetch(getPlaylistURL());
 
+        if(!response.ok){
+
+            throw new Error(
+                "Playlist request failed: " +
+                response.status
+            );
+
+        }
+
         const text=
         await response.text();
+
+        if(requestId !== playlistRequestId)
+            return;
 
         channels=parseM3U(text);
 
@@ -207,10 +317,39 @@ async function loadPlaylist(){
 
     catch(e){
 
+        if(requestId !== playlistRequestId)
+            return;
+
         console.error(e);
 
         channelContainer.innerHTML=
-        "<div class='p-3 text-danger'>Failed to load playlist.</div>";
+        `
+        <div class="error-state">
+
+            <i class="bi bi-wifi-off icon text-danger"></i>
+
+            <div class="title">
+
+                Failed to load playlist
+
+            </div>
+
+            <div class="small">
+
+                Check your connection and try again.
+
+            </div>
+
+            <button
+                id="retryBtn"
+                class="btn btn-outline-secondary btn-sm mt-2">
+
+                Retry
+
+            </button>
+
+        </div>
+        `;
 
         setStatus("Error","danger");
 
@@ -224,76 +363,170 @@ function renderChannels(list){
 
     channelContainer.innerHTML="";
 
+    channelCount.classList.remove("d-none");
+
+    channelCount.textContent =
+        list.length + (list.length === 1 ? " channel" : " channels");
+
+    if(list.length === 0){
+
+        channelContainer.innerHTML=
+        `
+        <div class="empty-state">
+
+            <i class="bi bi-search icon"></i>
+
+            <div class="title">
+
+                No channels found
+
+            </div>
+
+            <div class="small">
+
+                Try a different search or playlist.
+
+            </div>
+
+        </div>
+        `;
+
+        return;
+
+    }
+
     const groups=[...new Set(list.map(c=>c.group))];
 
     groups.forEach(group=>{
+
+        const groupChannels =
+            list.filter(c => c.group === group);
+
+        const wrapper=
+        document.createElement("div");
+
+        wrapper.className="group";
 
         const header=
         document.createElement("div");
 
         header.className="group-header";
 
-        header.textContent=group;
+        header.dataset.group=group;
 
-        channelContainer.appendChild(header);
+        const title=
+        document.createElement("span");
 
-        list.filter(c=>c.group===group)
-        .forEach(channel=>{
+        title.className="group-title";
+
+        title.textContent=group;
+
+        const count=
+        document.createElement("span");
+
+        count.className="group-count";
+
+        count.textContent=groupChannels.length;
+
+        const chevron=
+        document.createElement("i");
+
+        chevron.className="bi bi-chevron-down group-chevron";
+
+        header.append(title, count, chevron);
+
+        const body=
+        document.createElement("div");
+
+        body.className="group-body";
+
+        if(collapsedGroups.has(group)){
+
+            header.classList.add("collapsed");
+
+            body.classList.add("hidden");
+
+        }
+
+        groupChannels.forEach(channel=>{
 
             const row=
             document.createElement("div");
 
             row.className="channel";
 
-            row.innerHTML=`
+            row.dataset.url=channel.url;
 
-                <img
-                src="${channel.logo}"
-                onerror="this.src='https://placehold.co/42x42?text=TV'">
+            if(currentChannel && channel.url === currentChannel.url){
 
-                <div class="channel-info">
+                row.classList.add("active");
 
-                    <div class="channel-name">
+            }
 
-                        ${channel.name}
+            const img=document.createElement("img");
 
-                    </div>
+            img.src=channel.logo;
 
-                    <div class="channel-group">
+            img.alt=channel.name;
 
-                        ${channel.group}
+            img.onerror=()=>{
 
-                    </div>
+                img.onerror=null;
 
-                </div>
+                img.src="https://placehold.co/42x42?text=TV";
 
-                <div class="favorite">
+            };
 
-                    ${
-                        favorites.includes(channel.name)
-                        ? "⭐"
-                        : "☆"
-                    }
+            const info=document.createElement("div");
 
-                </div>
+            info.className="channel-info";
 
-            `;
+            const name=document.createElement("div");
+
+            name.className="channel-name";
+
+            name.textContent=channel.name;
+
+            const group=document.createElement("div");
+
+            group.className="channel-group";
+
+            group.textContent=channel.group;
+
+            info.append(name, group);
+
+            const favorite=document.createElement("div");
+
+            favorite.className="favorite";
+
+            const isFav =
+                favorites.includes(channelKey(channel));
+
+            favorite.textContent = isFav ? "★" : "☆";
+
+            favorite.classList.toggle("on", isFav);
+
+            row.append(img, info, favorite);
 
 			row.onclick = () => {
 				playChannel(channel);
 			};
 
-            row.querySelector(".favorite").onclick=(e)=>{
+            favorite.onclick=(e)=>{
 
                 e.stopPropagation();
 
-                toggleFavorite(channel.name);
+                toggleFavorite(channelKey(channel));
 
             };
 
-            channelContainer.appendChild(row);
+            body.appendChild(row);
 
         });
+
+        wrapper.append(header, body);
+
+        channelContainer.appendChild(wrapper);
 
     });
 
@@ -309,13 +542,78 @@ function playChannel(channel){
 
     setStatus("Loading...", "warning");
 
+    currentChannel = channel;
+
     if(hls){
         hls.destroy();
+        hls = null;
     }
 
-    if(Hls.isSupported()){
+    channelContainer
+        .querySelectorAll(".channel")
+        .forEach(row => {
+
+            row.classList.toggle(
+                "active",
+                row.dataset.url === channel.url
+            );
+
+        });
+
+    const header = channelContainer.querySelector(
+        `.group-header[data-group="${CSS.escape(channel.group)}"]`
+    );
+
+    if(header){
+
+        const body =
+            header.parentElement.querySelector(".group-body");
+
+        if(body && body.classList.contains("hidden")){
+
+            body.classList.remove("hidden");
+
+            header.classList.remove("collapsed");
+
+            collapsedGroups.delete(channel.group);
+
+        }
+
+    }
+
+    const isHLS =
+        channel.url.includes(".m3u8");
+
+    if(Hls.isSupported() && isHLS){
 
         hls = new Hls();
+
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+
+            startPlayback();
+
+        });
+
+        hls.on(Hls.Events.ERROR, (event, data) => {
+
+            console.error("HLS error:", data);
+
+            if(!data.fatal)
+                return;
+
+            // Fatal: give up on hls.js and try native playback.
+            if(hls){
+                hls.destroy();
+                hls = null;
+            }
+
+            setStatus("Playback Error", "danger");
+
+            video.src = channel.url;
+
+            startPlayback();
+
+        });
 
         hls.loadSource(channel.url);
 
@@ -326,11 +624,24 @@ function playChannel(channel){
 
         video.src = channel.url;
 
+        startPlayback();
+
     }
 
-    document
-        .querySelectorAll(".channel")
-        .forEach(c => c.classList.remove("active"));
+}
+
+function startPlayback(){
+
+    video.play().catch(err => {
+
+        if(err && err.name === "AbortError")
+            return;
+
+        console.warn("Autoplay blocked:", err);
+
+        setStatus("Click play to start", "warning");
+
+    });
 
 }
 
@@ -338,23 +649,26 @@ function playChannel(channel){
 // Favorites
 // ======================================
 
-function toggleFavorite(name){
+function channelKey(channel){
 
-    if(favorites.includes(name)){
+    return channel.url || channel.name;
+
+}
+
+function toggleFavorite(key){
+
+    if(favorites.includes(key)){
 
         favorites =
-            favorites.filter(f => f !== name);
+            favorites.filter(f => f !== key);
 
     }else{
 
-        favorites.push(name);
+        favorites.push(key);
 
     }
 
-    localStorage.setItem(
-        "favorites",
-        JSON.stringify(favorites)
-    );
+    saveFavorites();
 
     renderChannels(filterChannels());
 
@@ -407,6 +721,39 @@ playlistType.addEventListener("change", () => {
 playlistSelect.addEventListener("change", () => {
 
     loadPlaylist();
+
+});
+
+// Delegated clicks: group headers + retry (survives DOM rebuilds).
+
+channelContainer.addEventListener("click", (e) => {
+
+    if(e.target.closest("#retryBtn")){
+
+        loadPlaylist();
+
+        return;
+
+    }
+
+    const header = e.target.closest(".group-header");
+
+    if(!header) return;
+
+    const body =
+        header.parentElement.querySelector(".group-body");
+
+    if(!body) return;
+
+    const isCollapsed =
+        body.classList.toggle("hidden");
+
+    header.classList.toggle("collapsed", isCollapsed);
+
+    if(isCollapsed)
+        collapsedGroups.add(header.dataset.group);
+    else
+        collapsedGroups.delete(header.dataset.group);
 
 });
 
